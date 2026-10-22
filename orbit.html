@@ -57,3 +57,40 @@ function die(){
 function menu(){
   ov.innerHTML='<h1>ORBIT</h1><p>You circle a planet. Tap to slingshot off.</p><p>Release at the right moment to get caught by the next planet. Stars give bonus points.</p><div class="go">Tap to start</div>';
 }
+
+function update(dt){
+  T+=dt;
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.l-=dt*1.4}
+  parts=parts.filter(q=>q.l>0);
+  shake=Math.max(0,shake-dt*2.2);
+  if(st==='dead')return;
+  if(ship.on){
+    const p=ship.on;ship.or+=(p.R-ship.or)*Math.min(1,dt*10);
+    const w=Math.min(330,190+score*3)/p.R;ship.a+=ship.d*w*dt;
+    ship.x=p.x+Math.cos(ship.a)*ship.or;ship.y=p.y+Math.sin(ship.a)*ship.or;free=0;
+  }else{
+    ship.x+=ship.vx*dt;ship.y+=ship.vy*dt;free+=dt;
+    for(const p of P){
+      if(p===ship.last)continue;
+      const rx=ship.x-p.x,ry=ship.y-p.y,d=Math.hypot(rx,ry);
+      if(d<p.R+Math.max(2,10-score*.2)){
+        ship.d=(rx*ship.vy-ry*ship.vx)>=0?1:-1;ship.a=Math.atan2(ry,rx);ship.or=d;ship.on=p;ship.last=null;
+        if(!p.done){p.done=1;score++;sc.textContent=score;burst(p.x,p.y,'hsl('+p.h+',90%,70%)',22,170);blip(660+Math.min(score,20)*25,.12);
+          const i=P.indexOf(p);while(P.length<i+7)add()}
+        break;
+      }
+    }
+    for(const s of STR){if(!s.got&&Math.hypot(ship.x-s.x,ship.y-s.y)<17){s.got=1;score++;sc.textContent=score;burst(s.x,s.y,'#ffc94a',12,120);blip(1100,.07,'triangle')}}
+    if(st==='play'&&(free>2.6||ship.y>cam+H+40||ship.x<-80||ship.x>W+80))die();
+  }
+  trail.push({x:ship.x,y:ship.y,l:1});
+  for(const t of trail)t.l-=dt*2.2;
+  trail=trail.filter(t=>t.l>0);
+  const ty=ship.on?ship.on.y:ship.y;
+  cam+=(ty-H*.6-cam)*Math.min(1,dt*3);
+}
+
+function draw(){
+  const s=K*(devicePixelRatio||1);
+  g.setTransform(s,0,0,s,0,0);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0a0724');gr.addColorStop(1,'#26105e');
