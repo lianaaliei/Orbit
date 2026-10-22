@@ -94,3 +94,51 @@ function draw(){
   const s=K*(devicePixelRatio||1);
   g.setTransform(s,0,0,s,0,0);
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0a0724');gr.addColorStop(1,'#26105e');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(const b of bg){const y=(((b.y-cam*b.z)%H)+H)%H;g.fillStyle='rgba(255,255,255,'+(b.z*1.6)+')';g.beginPath();g.arc(b.x,y,b.s,0,6.283);g.fill()}
+  g.save();
+  if(shake>0)g.translate(R(-1,1)*shake*9,R(-1,1)*shake*9);
+  g.translate(0,-cam);
+  const next=P.find(p=>!p.done);
+  for(const p of P){
+    if(p.y-cam<-120||p.y-cam>H+120)continue;
+    g.save();
+    g.setLineDash([5,7]);g.lineWidth=p===next?2:1.2;
+    g.strokeStyle=p===next?'rgba(61,242,255,'+(.5+.3*Math.sin(T*5))+')':'rgba(255,255,255,.16)';
+    g.beginPath();g.arc(p.x,p.y,p.R,0,6.283);g.stroke();g.setLineDash([]);
+    const rg=g.createRadialGradient(p.x-p.r*.35,p.y-p.r*.35,p.r*.1,p.x,p.y,p.r);
+    rg.addColorStop(0,'hsl('+p.h+',90%,72%)');rg.addColorStop(1,'hsl('+(p.h+40)+',70%,24%)');
+    g.shadowColor='hsl('+p.h+',90%,60%)';g.shadowBlur=26;g.fillStyle=rg;
+    g.beginPath();g.arc(p.x,p.y,p.r,0,6.283);g.fill();
+    g.restore();
+  }
+  for(const s2 of STR){
+    if(s2.got||s2.y-cam<-40||s2.y-cam>H+40)continue;
+    g.save();g.translate(s2.x,s2.y);g.rotate(T*2);g.fillStyle='#ffc94a';g.shadowColor='#ffc94a';g.shadowBlur=14;
+    g.beginPath();g.moveTo(0,-8);g.lineTo(5,0);g.lineTo(0,8);g.lineTo(-5,0);g.closePath();g.fill();g.restore();
+  }
+  for(const t of trail){g.fillStyle='rgba(61,242,255,'+t.l*.5+')';g.beginPath();g.arc(t.x,t.y,3.5*t.l,0,6.283);g.fill()}
+  for(const q of parts){g.globalAlpha=Math.max(0,q.l);g.fillStyle=q.c;g.beginPath();g.arc(q.x,q.y,2.6,0,6.283);g.fill()}
+  g.globalAlpha=1;
+  if(st!=='dead'){
+    g.save();g.translate(ship.x,ship.y);
+    g.rotate(ship.on?ship.a+(ship.d>0?1.5708:-1.5708):Math.atan2(ship.vy,ship.vx));
+    g.fillStyle='#3df2ff';g.shadowColor='#3df2ff';g.shadowBlur=18;
+    g.beginPath();g.moveTo(10,0);g.lineTo(-7,6);g.lineTo(-3,0);g.lineTo(-7,-6);g.closePath();g.fill();g.restore();
+  }
+  g.restore();
+}
+
+addEventListener('pointerdown',()=>{
+  if(st==='play'){
+    if(ship.on){ship.vx=-Math.sin(ship.a)*ship.d*380;ship.vy=Math.cos(ship.a)*ship.d*380;ship.last=ship.on;ship.on=null;blip(520,.07)}
+  }else if(performance.now()-deadAt>450)start();
+});
+
+let lt=performance.now();
+function loop(n){const dt=Math.min(.05,(n-lt)/1000);lt=n;update(dt);draw();requestAnimationFrame(loop)}
+reset();menu();sc.textContent='';
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
